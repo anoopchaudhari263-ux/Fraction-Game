@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fraction Division - Visual Math Game</title>
+  <link href="https://cdn.tailwindcss.com" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0f1a;
+      --bg-secondary: #111827;
+      --fg: #f1f5f9;
+      --muted: #64748b;
+      --accent: #22d3ee;
+      --accent-glow: rgba(34, 211, 238, 0.3);
+      --card: #1e293b;
+      --card-hover: #273449;
+      --border: #334155;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .display-font {
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    /* Background atmosphere */
+    .bg-atmosphere {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: 
+        radial-gradient(ellipse 80% 50% at 20% 20%, rgba(34, 211, 238, 0.08) 0%, transparent 50%),
+        radial-gradient(ellipse 60% 40% at 80% 80%, rgba(16, 185, 129, 0.06) 0%, transparent 50%),
+        linear-gradient(180deg, var(--bg) 0%, #0f172a 100%);
+    }
+
+    .grid-pattern {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-image: 
+        linear-gradient(rgba(34, 211, 238, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34, 211, 238, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      mask-image: radial-gradient(ellipse at center, black 30%, transparent 70%);
+    }
+
+    /* Floating particles */
+    .particle {
+      position: fixed;
+      width: 4px;
+      height: 4px;
+      background: var(--accent);
+      border-radius: 50%;
+      opacity: 0.3;
+      pointer-events: none;
+      animation: float 20s infinite ease-in-out;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0) translateX(0); }
+      25% { transform: translateY(-30px) translateX(10px); }
+      50% { transform: translateY(-15px) translateX(-15px); }
+      75% { transform: translateY(-40px) translateX(5px); }
+    }
+
+    /* Fraction block styling */
+    .fraction-block {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0.5rem 1rem;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .fraction-block:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px var(--accent-glow);
+    }
+
+    .fraction-numerator, .fraction-denominator {
+      font-size: 1.5rem;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+
+    .fraction-line {
+      width: 100%;
+      height: 2px;
+      background: var(--accent);
+      margin: 4px 0;
+    }
+
+    /* Visual bar representation */
+    .bar-container {
+      background: var(--bg-secondary);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #06b6d4);
+      transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+    }
+
+    .bar-fill::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.2) 50%, transparent 100%);
+      animation: shimmer 2s infinite;
+    }
+
+    @keyframes shimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    /* Grid representation */
+    .fraction-grid {
+      display: grid;
+      gap: 3px;
+      background: var(--bg-secondary);
+      padding: 8px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+    }
+
+    .grid-cell {
+      aspect-ratio: 1;
+      border-radius: 4px;
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+
+    .grid-cell.filled {
+      background: linear-gradient(135deg, var(--accent), #06b6d4);
+      box-shadow: 0 2px 8px var(--accent-glow);
+    }
+
+    .grid-cell.empty {
+      background: var(--card);
+      border: 1px dashed var(--border);
+    }
+
+    .grid-cell.highlight {
+      animation: pulse-highlight 0.5s ease;
+    }
+
+    @keyframes pulse-highlight {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    /* Divisor piece */
+    .divisor-piece {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      cursor: grab;
+      transition: all 0.3s ease;
+      user-select: none;
+    }
+
+    .divisor-piece:hover {
+      border-color: var(--warning);
+      transform: scale(1.05);
+    }
+
+    .divisor-piece.dragging {
+      opacity: 0.5;
+      cursor: grabbing;
+    }
+
+    .divisor-piece.placed {
+      border-color: var(--success);
+      background: rgba(16, 185, 129, 0.2);
+    }
+
+    /* Buttons */
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #06b6d4);
+      color: var(--bg);
+      font-weight: 600;
+      padding: 0.75rem 2rem;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1rem;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px var(--accent-glow);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-secondary {
+      background: var(--card);
+      color: var(--fg);
+      font-weight: 500;
+      padding: 0.75rem 1.5rem;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      background: var(--card-hover);
+    }
+
+    /* Level indicator */
+    .level-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: var(--card);
+      border: 2px solid var(--accent);
+      border-radius: 999px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    /* Score display */
+    .score-display {
+      font-size: 2rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), var(--success));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Input styling */
+    .answer-input {
+      background: var(--bg-secondary);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+      font-size: 1.25rem;
+      color: var(--fg);
+      width: 80px;
+      text-align: center;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+
+    .answer-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+
+    /* Feedback messages */
+    .feedback {
+      padding: 1rem 1.5rem;
+      border-radius: 12px;
+      font-weight: 500;
+      animation: slideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .feedback.success {
+      background: rgba(16, 185, 129, 0.15);
+      border: 2px solid var(--success);
+      color: var(--success);
+    }
+
+    .feedback.error {
+      background: rgba(239, 68, 68, 0.15);
+      border: 2px solid var(--error);
+      color: var(--error);
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Step indicator */
+    .step-indicator {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .step-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--border);
+      transition: all 0.3s ease;
+    }
+
+    .step-dot.active {
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    .step-dot.completed {
+      background: var(--success);
+    }
+
+    /* Intro animation */
+    .fade-in {
+      animation: fadeIn 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+      opacity: 0;
+    }
+
+    @keyframes fadeIn {
+      to { opacity: 1; }
+    }
+
+    .stagger-1 { animation-delay: 0.1s; }
+    .stagger-2 { animation-delay: 0.2s; }
+    .stagger-3 { animation-delay: 0.3s; }
+    .stagger-4 { animation-delay: 0.4s; }
+
+    /* Celebration animation */
+    .celebrate {
+      animation: celebrate 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @keyframes celebrate {
+      0% { transform: scale(1); }
+      25% { transform: scale(1.1); }
+      50% { transform: scale(0.95); }
+      75% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+
+    /* Visual guide container */
+    .visual-guide {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .visual-guide::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--accent), var(--success));
+    }
+
+    /* Division animation */
+    .division-step {
+      opacity: 0;
+      transform: translateX(-20px);
+      transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .division-step.visible {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+      .fraction-numerator, .fraction-denominator {
+        font-size: 1.25rem;
+      }
+      
+      .answer-input {
+        width: 60px;
+        font-size: 1rem;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+  <div class="bg-atmosphere"></div>
+  <div class="grid-pattern"></div>
+  
+  <!-- Floating particles -->
+  <div id="particles"></div>
+
+  <!-- Main Container -->
+  <div class="container mx-auto px-4 py-8 max-w-4xl">
+    
+    <!-- Header -->
+    <header class="text-center mb-8 fade-in">
+      <h1 class="text-3xl md:text-4xl font-bold mb-2" style="color: var(--fg);">Fraction Division</h1>
+      <p class="text-lg" style="color: var(--muted);">Learn by seeing: How many groups fit inside?</p>
+    </header>
+
+    <!-- Game Stats -->
+    <div class="flex justify-center gap-6 mb-8 fade-in stagger-1">
+      <div class="level-badge">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+        Level <span id="current-level">1</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--warning);">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+        <span class="score-display" id="score">0</span>
+        <span style="color: var(--muted);">points</span>
+      </div>
+    </div>
+
+    <!-- Main Game Area -->
+    <main id="game-container">
+      
+      <!-- Welcome Screen -->
+      <div id="welcome-screen" class="text-center py-12">
+        <div class="visual-guide max-w-2xl mx-auto mb-8 fade-in stagger-2">
+          <h2 class="text-xl font-bold mb-4 display-font">How It Works</h2>
+          <div class="space-y-4 text-left">
+            <div class="flex items-start gap-4">
+              <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold" style="background: var(--accent); color: var(--bg);">1</div>
+              <div>
+                <p class="font-semibold">See the Problem</p>
+                <p style="color: var(--muted);">A fraction division problem appears with visual bars</p>
+              </div>
+            </div>
+            <div class="flex items-start gap-4">
+              <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold" style="background: var(--accent); color: var(--bg);">2</div>
+              <div>
+                <p class="font-semibold">Visualize the Division</p>
+                <p style="color: var(--muted);">Click to place divisor pieces into the dividend bar</p>
+              </div>
+            </div>
+            <div class="flex items-start gap-4">
+              <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold" style="background: var(--accent); color: var(--bg);">3</div>
+              <div>
+                <p class="font-semibold">Find the Answer</p>
+                <p style="color: var(--muted);">Count how many divisor pieces fit to discover the answer</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <p class="mb-6 fade-in stagger-3" style="color: var(--muted);">
+          Division of fractions asks: "How many groups of the divisor fit into the dividend?"
+        </p>
+        
+        <button onclick="startGame()" class="btn-primary fade-in stagger-4">
+          Start Learning
+        </button>
+      </div>
+
+      <!-- Game Screen -->
+      <div id="game-screen" class="hidden">
+        
+        <!-- Problem Display -->
+        <div class="visual-guide mb-6">
+          <div class="flex items-center justify-center gap-4 flex-wrap">
+            <div class="fraction-block" id="dividend-display">
+              <span class="fraction-numerator" id="div-num">3</span>
+              <div class="fraction-line"></div>
+              <span class="fraction-denominator" id="div-den">4</span>
+            </div>
+            
+            <span class="text-3xl font-bold" style="color: var(--accent);">÷</span>
+            
+            <div class="fraction-block" id="divisor-display">
+              <span class="fraction-numerator" id="dis-num">1</span>
+              <div class="fraction-line"></div>
+              <span class="fraction-denominator" id="dis-den">4</span>
+            </div>
+            
+            <span class="text-3xl font-bold" style="color: var(--muted);">=</span>
+            
+            <span class="text-3xl font-bold" style="color: var(--muted);">?</span>
+          </div>
+        </div>
+
+        <!-- Visual Representation Area -->
+        <div class="visual-guide mb-6">
+          <h3 class="text-lg font-semibold mb-4 display-font">Visual Representation</h3>
+          
+          <!-- Dividend Bar -->
+          <div class="mb-6">
+            <p class="text-sm mb-2" style="color: var(--muted);">Dividend (the whole):</p>
+            <div class="bar-container h-16 relative" id="dividend-bar">
+              <!-- Grid cells will be generated here -->
+            </div>
+            <div class="flex justify-between mt-2 text-xs" style="color: var(--muted);">
+              <span>0</span>
+              <span>1 whole</span>
+            </div>
+          </div>
+
+          <!-- Divisor Pieces -->
+          <div class="mb-6">
+            <p class="text-sm mb-2" style="color: var(--muted);">Divisor pieces (click to place):</p>
+            <div class="flex flex-wrap gap-2" id="divisor-pieces">
+              <!-- Divisor pieces will be generated here -->
+            </div>
+          </div>
+
+          <!-- Placement Area -->
+          <div class="mb-4">
+            <p class="text-sm mb-2" style="color: var(--muted);">Placed pieces: <span id="pieces-placed">0</span></p>
+            <div class="flex flex-wrap gap-1 min-h-12 p-3 rounded-lg" style="background: var(--bg-secondary); border: 2px dashed var(--border);" id="placement-area">
+              <!-- Placed pieces appear here -->
+            </div>
+          </div>
+
+          <!-- Progress indicator -->
+          <div class="flex items-center gap-4">
+            <div class="flex-1">
+              <div class="h-2 rounded-full overflow-hidden" style="background: var(--bg-secondary);">
+                <div class="h-full rounded-full transition-all duration-500" style="background: linear-gradient(90deg, var(--accent), var(--success));" id="progress-bar"></div>
+              </div>
+            </div>
+            <span class="text-sm font-medium" style="color: var(--muted);" id="progress-text">0 / 0 pieces</span>
+          </div>
+        </div>
+
+        <!-- Answer Input -->
+        <div class="visual-guide mb-6">
+          <h3 class="text-lg font-semibold mb-4 display-font">Your Answer</h3>
+          <div class="flex items-center justify-center gap-4 flex-wrap">
+            <div class="flex items-center gap-2">
+              <input type="number" id="answer-numerator" class="answer-input" placeholder="?" min="0">
+              <span class="text-xl" style="color: var(--muted);">/</span>
+              <input type="number" id="answer-denominator" class="answer-input" placeholder="?" min="1">
+            </div>
+            <span style="color: var(--muted);">or</span>
+            <input type="number" id="answer-whole" class="answer-input" placeholder="whole" min="0" step="0.01">
+          </div>
+        </div>
+
+        <!-- Feedback Area -->
+        <div id="feedback-area" class="mb-6 hidden"></div>
+
+        <!-- Action Buttons -->
+        <div class="flex justify-center gap-4 flex-wrap">
+          <button onclick="showHint()" class="btn-secondary">
+            <span class="flex items-center gap-2">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+              Hint
+            </span>
+          </button>
+          <button onclick="checkAnswer()" class="btn-primary">
+            Check Answer
+          </button>
+          <button onclick="nextProblem()" class="btn-secondary" id="next-btn" style="display: none;">
+            Next Problem
+          </button>
+        </div>
+
+        <!-- Hint Display -->
+        <div id="hint-area" class="mt-6 hidden">
+          <div class="visual-guide">
+            <h4 class="font-semibold mb-2 display-font">Hint</h4>
+            <p id="hint-text" style="color: var(--muted);"></p>
+          </div>
+        </div>
+
+        <!-- Explanation -->
+        <div id="explanation-area" class="mt-6 hidden">
+          <div class="visual-guide">
+            <h4 class="font-semibold mb-2 display-font">Explanation</h4>
+            <div id="explanation-text" style="color: var(--muted);"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Level Complete Screen -->
+      <div id="level-complete-screen" class="hidden text-center py-12">
+        <div class="visual-guide max-w-lg mx-auto">
+          <div class="text-6xl mb-4 celebrate">
+            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--success); margin: 0 auto;">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+          </div>
+          <h2 class="text-2xl font-bold mb-2 display-font">Level Complete!</h2>
+          <p class="mb-4" style="color: var(--muted);">You've mastered this level of fraction division.</p>
+          <div class="mb-6">
+            <p class="text-lg">Score: <span class="score-display" id="level-score">0</span></p>
+          </div>
+          <div class="flex justify-center gap-4">
+            <button onclick="restartLevel()" class="btn-secondary">Retry Level</button>
+            <button onclick="nextLevel()" class="btn-primary">Next Level</button>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="text-center mt-12 py-4" style="color: var(--muted);">
+      <p class="text-sm">Interactive Fraction Division Learning Game</p>
+    </footer>
+
+  </div>
+
+  <script>
+    // Game State
+    let gameState = {
+      currentLevel: 1,
+      currentProblem: 0,
+      score: 0,
+      problemsPerLevel: 3,
+      problems: [],
+      currentAnswer: null,
+      piecesPlaced: 0,
+      maxPieces: 0,
+      hintsUsed: 0
+    };
+
+    // Problem Sets by Level
+    const problemSets = {
+      1: [
+        { dividendNum: 1, dividendDen: 2, divisorNum: 1, divisorDen: 4 },
+        { dividendNum: 3, dividendDen: 4, divisorNum: 1, divisorDen: 4 },
+        { dividendNum: 2, dividendDen: 3, divisorNum: 1, divisorDen: 3 }
+      ],
+      2: [
+        { dividendNum: 1, dividendDen: 2, divisorNum: 1, divisorDen: 4 },
+        { dividendNum: 3, dividendDen: 4, divisorNum: 1, divisorDen: 8 },
+        { dividendNum: 5, dividendDen: 6, divisorNum: 1, divisorDen: 6 }
+      ],
+      3: [
+        { dividendNum: 2, dividendDen: 3, divisorNum: 2, divisorDen: 9 },
+        { dividendNum: 4, dividendDen: 5, divisorNum: 2, divisorDen: 15 },
+        { dividendNum: 3, dividendDen: 4, divisorNum: 3, divisorDen: 8 }
+      ],
+      4: [
+        { dividendNum: 1, dividendDen: 4, divisorNum: 1, divisorDen: 2 },
+        { dividendNum: 2, dividendDen: 5, divisorNum: 4, divisorDen: 5 },
+        { dividendNum: 3, dividendDen: 8, divisorNum: 3, divisorDen: 4 }
+      ],
+      5: [
+        { dividendNum: 5, dividendDen: 6, divisorNum: 5, divisorDen: 12 },
+        { dividendNum: 7, dividendDen: 8, divisorNum: 7, divisorDen: 16 },
+        { dividendNum: 4, dividendDen: 9, divisorNum: 2, divisorDen: 27 }
+      ]
+    };
+
+    // Initialize particles
+    function createParticles() {
+      const container = document.getElementById('particles');
+      for (let i = 0; i < 15; i++) {
+        const particle = document.createElement('div');
+        particle.className = 'particle';
+        particle.style.left = Math.random() * 100 + '%';
+        particle.style.top = Math.random() * 100 + '%';
+        particle.style.animationDelay = Math.random() * 20 + 's';
+        particle.style.opacity = 0.1 + Math.random() * 0.2;
+        container.appendChild(particle);
+      }
+    }
+
+    // Calculate the answer
+    function calculateAnswer(problem) {
+      // (a/b) ÷ (c/d) = (a/b) × (d/c) = (a×d) / (b×c)
+      const resultNum = problem.dividendNum * problem.divisorDen;
+      const resultDen = problem.dividendDen * problem.divisorNum;
+      
+      // Simplify
+      const gcd = greatestCommonDivisor(resultNum, resultDen);
+      return {
+        numerator: resultNum / gcd,
+        denominator: resultDen / gcd,
+        decimal: resultNum / resultDen
+      };
+    }
+
+    function greatestCommonDivisor(a, b) {
+      a = Math.abs(Math.round(a));
+      b = Math.abs(Math.round(b));
+      while (b) {
+        const t = b;
+        b = a % b;
+        a = t;
+      }
+      return a || 1;
+    }
+
+    // Generate visual representation
+    function generateVisuals(problem) {
+      const answer = calculateAnswer(problem);
+      gameState.currentAnswer = answer;
+      gameState.piecesPlaced = 0;
+      
+      // Calculate how many divisor pieces fit into dividend
+      const piecesThatFit = answer.decimal;
+      gameState.maxPieces = Math.ceil(piecesThatFit);
+      
+      // Generate dividend bar (show as grid)
+      const dividendBar = document.getElementById('dividend-bar');
+      const totalCells = problem.dividendDen * 4; // Show as multiple of 4 for clarity
+      const filledCells = Math.round((problem.dividendNum / problem.dividendDen) * totalCells);
+      
+      let barHTML = '<div class="fraction-grid" style="grid-template-columns: repeat(' + totalCells + ', 1fr); width: 100%;">';
+      for (let i = 0; i < totalCells; i++) {
+        const isFilled = i < filledCells;
+        barHTML += `<div class="grid-cell ${isFilled ? 'filled' : 'empty'}" data-index="${i}"></div>`;
+      }
+      barHTML += '</div>';
+      dividendBar.innerHTML = barHTML;
+      
+      // Generate divisor pieces
+      const divisorPieces = document.getElementById('divisor-pieces');
+      divisorPieces.innerHTML = '';
+      
+      for (let i = 0; i < gameState.maxPieces + 2; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'divisor-piece';
+        piece.dataset.index = i;
+        
+        // Calculate width based on divisor fraction
+        const pieceWidth = Math.max(40, (problem.divisorNum / problem.divisorDen) * 200);
+        piece.style.width = pieceWidth + 'px';
+        piece.style.height = '40px';
+        
+        // Show the fraction on the piece
+        piece.innerHTML = `<span class="text-sm font-semibold">${problem.divisorNum}/${problem.divisorDen}</span>`;
+        
+        piece.onclick = () => placePiece(piece, problem);
+        divisorPieces.appendChild(piece);
+      }
+      
+      // Clear placement area
+      document.getElementById('placement-area').innerHTML = '';
+      document.getElementById('pieces-placed').textContent = '0';
+      updateProgress();
+    }
+
+    function placePiece(piece, problem) {
+      if (piece.classList.contains('placed')) return;
+      
+      const answer = gameState.currentAnswer;
+      const piecesPlaced = gameState.piecesPlaced;
+      
+      if (piecesPlaced >= gameState.maxPieces) {
+        showFeedback('Maximum pieces placed! Check your answer or reset.', 'error');
+        return;
+      }
+      
+      piece.classList.add('placed');
+      gameState.piecesPlaced++;
+      
+      // Add to placement area
+      const placementArea = document.getElementById('placement-area');
+      const placedPiece = document.createElement('div');
+      placedPiece.className = 'divisor-piece placed';
+      placedPiece.style.width = piece.style.width;
+      placedPiece.style.height = '36px';
+      placedPiece.innerHTML = `<span class="text-xs font-semibold">${problem.divisorNum}/${problem.divisorDen}</span>`;
+      placedPiece.onclick = () => {
+        placedPiece.remove();
+        piece.classList.remove('placed');
+        gameState.piecesPlaced--;
+        document.getElementById('pieces-placed').textContent = gameState.piecesPlaced;
+        updateProgress();
+      };
+      placementArea.appendChild(placedPiece);
+      
+      document.getElementById('pieces-placed').textContent = gameState.piecesPlaced;
+      updateProgress();
+      
+      // Highlight corresponding cells in the bar
+      highlightCells(gameState.piecesPlaced, problem);
+    }
+
+    function highlightCells(piecesPlaced, problem) {
+      const cells = document.querySelectorAll('#dividend-bar .grid-cell.filled');
+      const divisorCells = (problem.divisorNum / problem.divisorDen) * cells.length;
+      
+      cells.forEach((cell, index) => {
+        cell.classList.remove('highlight');
+        const cellStart = index;
+        const cellEnd = index + 1;
+        const highlightEnd = piecesPlaced * divisorCells;
+        
+        if (cellStart < highlightEnd) {
+          cell.classList.add('highlight');
+        }
+      });
+    }
+
+    function updateProgress() {
+      const progressBar = document.getElementById('progress-bar');
+      const progressText = document.getElementById('progress-text');
+      const percentage = (gameState.piecesPlaced / gameState.maxPieces) * 100;
+      
+      progressBar.style.width = Math.min(percentage, 100) + '%';
+      progressText.textContent = `${gameState.piecesPlaced} / ${gameState.maxPieces} pieces`;
+    }
+
+    function showFeedback(message, type) {
+      const feedbackArea = document.getElementById('feedback-area');
+      feedbackArea.innerHTML = `<div class="feedback ${type}">${message}</div>`;
+      feedbackArea.classList.remove('hidden');
+    }
+
+    function hideFeedback() {
+      document.getElementById('feedback-area').classList.add('hidden');
+    }
+
+    function showHint() {
+      const hintArea = document.getElementById('hint-area');
+      const hintText = document.getElementById('hint-text');
+      const problem = gameState.problems[gameState.currentProblem];
+      const answer = gameState.currentAnswer;
+      
+      gameState.hintsUsed++;
+      
+      hintText.innerHTML = `
+        <strong>Think about it:</strong><br>
+        How many groups of <strong>${problem.divisorNum}/${problem.divisorDen}</strong> can fit into <strong>${problem.dividendNum}/${problem.dividendDen}</strong>?<br><br>
+        <em>Tip: ${problem.dividendNum}/${problem.dividendDen} = ${problem.dividendNum} parts of 1/${problem.dividendDen}, and each group needs ${problem.divisorNum} part(s) of 1/${problem.divisorDen}.</em>
+      `;
+      
+      hintArea.classList.remove('hidden');
+    }
+
+    function checkAnswer() {
+      const numInput = document.getElementById('answer-numerator');
+      const denInput = document.getElementById('answer-denominator');
+      const wholeInput = document.getElementById('answer-whole');
+      
+      const userNum = parseInt(numInput.value) || 0;
+      const userDen = parseInt(denInput.value) || 1;
+      const userWhole = parseFloat(wholeInput.value);
+      
+      const answer = gameState.currentAnswer;
+      
+      let isCorrect = false;
+      
+      // Check fraction input
+      if (userNum > 0 && userDen > 0) {
+        const gcd = greatestCommonDivisor(userNum, userDen);
+        const simplifiedNum = userNum / gcd;
+        const simplifiedDen = userDen / gcd;
+        
+        if (simplifiedNum === answer.numerator && simplifiedDen === answer.denominator) {
+          isCorrect = true;
+        }
+      }
+      
+      // Check whole number/decimal input
+      if (!isCorrect && !isNaN(userWhole)) {
+        if (Math.abs(userWhole - answer.decimal) < 0.001) {
+          isCorrect = true;
+        }
+      }
+      
+      if (isCorrect) {
+        const points = Math.max(10, 50 - (gameState.hintsUsed * 10));
+        gameState.score += points;
+        document.getElementById('score').textContent = gameState.score;
+        
+        showFeedback(`Correct! ${answer.numerator}/${answer.denominator} = ${answer.decimal}. +${points} points!`, 'success');
+        
+        document.getElementById('next-btn').style.display = 'inline-flex';
+        
+        // Show explanation
+        showExplanation();
+      } else {
+        showFeedback(`Not quite. The pieces you placed show the visual answer. Try counting how many divisor pieces fit!`, 'error');
+      }
+    }
+
+    function showExplanation() {
+      const problem = gameState.problems[gameState.currentProblem];
+      const answer = gameState.currentAnswer;
+      const explanationArea = document.getElementById('explanation-area');
+      const explanationText = document.getElementById('explanation-text');
+      
+      explanationText.innerHTML = `
+        <div class="space-y-3">
+          <p><strong>${problem.dividendNum}/${problem.dividendDen} ÷ ${problem.divisorNum}/${problem.divisorDen}</strong></p>
+          <p>Step 1: Find a common way to compare the fractions</p>
+          <p>Step 2: ${problem.dividendNum}/${problem.dividendDen} = ${(problem.dividendNum * problem.divisorDen)}/${(problem.dividendDen * problem.divisorDen)}</p>
+          <p>Step 3: ${problem.divisorNum}/${problem.divisorDen} = ${(problem.divisorNum * problem.dividendDen)}/${(problem.divisorDen * problem.dividendDen)}</p>
+          <p>Step 4: How many groups of ${problem.divisorNum}/${problem.divisorDen} fit into ${problem.dividendNum}/${problem.dividendDen}?</p>
+          <p class="font-semibold" style="color: var(--accent);">Answer: ${answer.numerator}/${answer.denominator} = ${answer.decimal} groups</p>
+        </div>
+      `;
+      
+      explanationArea.classList.remove('hidden');
+    }
+
+    function nextProblem() {
+      gameState.currentProblem++;
+      gameState.hintsUsed = 0;
+      
+      // Hide previous state
+      document.getElementById('next-btn').style.display = 'none';
+      document.getElementById('hint-area').classList.add('hidden');
+      document.getElementById('explanation-area').classList.add('hidden');
+      hideFeedback();
+      
+      // Clear inputs
+      document.getElementById('answer-numerator').value = '';
+      document.getElementById('answer-denominator').value = '';
+      document.getElementById('answer-whole').value = '';
+      
+      if (gameState.currentProblem >= gameState.problemsPerLevel) {
+        // Level complete
+        showLevelComplete();
+      } else {
+        // Load next problem
+        loadProblem();
+      }
+    }
+
+    function loadProblem() {
+      const problem = gameState.problems[gameState.currentProblem];
+      
+      // Update display
+      document.getElementById('div-num').textContent = problem.dividendNum;
+      document.getElementById('div-den').textContent = problem.dividendDen;
+      document.getElementById('dis-num').textContent = problem.divisorNum;
+      document.getElementById('dis-den').textContent = problem.divisorDen;
+      
+      // Generate visuals
+      generateVisuals(problem);
+    }
+
+    function showLevelComplete() {
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('level-complete-screen').classList.remove('hidden');
+      document.getElementById('level-score').textContent = gameState.score;
+    }
+
+    function startGame() {
+      document.getElementById('welcome-screen').classList.add('hidden');
+      document.getElementById('game-screen').classList.remove('hidden');
+      
+      // Initialize problems for current level
+      gameState.problems = problemSets[gameState.currentLevel] || problemSets[1];
+      gameState.currentProblem = 0;
+      gameState.hintsUsed = 0;
+      
+      loadProblem();
+    }
+
+    function restartLevel() {
+      gameState.currentProblem = 0;
+      gameState.hintsUsed = 0;
+      
+      document.getElementById('level-complete-screen').classList.add('hidden');
+      document.getElementById('game-screen').classList.remove('hidden');
+      
+      loadProblem();
+    }
+
+    function nextLevel() {
+      gameState.currentLevel++;
+      if (gameState.currentLevel > 5) {
+        gameState.currentLevel = 5;
+      }
+      
+      document.getElementById('current-level').textContent = gameState.currentLevel;
+      
+      document.getElementById('level-complete-screen').classList.add('hidden');
+      document.getElementById('game-screen').classList.remove('hidden');
+      
+      gameState.problems = problemSets[gameState.currentLevel] || problemSets[1];
+      gameState.currentProblem = 0;
+      gameState.hintsUsed = 0;
+      
+      loadProblem();
+    }
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+      createParticles();
+    });
+  </script>
+</body>
+</html>
